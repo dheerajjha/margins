@@ -3,7 +3,7 @@
 [![CI](https://github.com/dheerajjha/margins/actions/workflows/ci.yml/badge.svg)](https://github.com/dheerajjha/margins/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%3E%3D18-brightgreen.svg)](package.json)
-[![Tests](https://img.shields.io/badge/tests-95-brightgreen.svg)](test/)
+[![Tests](https://img.shields.io/badge/tests-97-brightgreen.svg)](test/)
 [![Dependencies](https://img.shields.io/badge/dependencies-2-brightgreen.svg)](package.json)
 
 **English** · [简体中文](docs/README.zh-CN.md) · [日本語](docs/README.ja.md)
@@ -83,8 +83,10 @@ margins [path] [options]
 ```
 
 `path` is a folder, or a file inside the folder to open first. It defaults to
-the current directory. A folder opens on its `README.md` or `index.md` if it has
-one — the page you would start from on GitHub.
+the current directory. Your browser remembers the last file you opened in each
+folder. If it is gone or there is no saved choice, margins starts with
+`README.md` or `index.md` when present. A file you name on the command line
+or in a link always takes precedence.
 
 | Option | |
 |---|---|
@@ -234,7 +236,7 @@ The page is a client of this; nothing is hidden from you.
 ```bash
 git clone https://github.com/dheerajjha/margins.git
 cd margins && npm install
-npm test                    # 95 tests
+npm test                    # 97 tests
 node bin/margins.js ~/notes
 ```
 

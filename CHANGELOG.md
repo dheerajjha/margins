@@ -6,6 +6,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **Resume reading.** Your browser remembers the last file opened in each
+  folder. A link or an explicit file on the command line still opens the
+  file you asked for (#4).
+
 ## [0.5.0] - 2026-10-31
 
 ### Added

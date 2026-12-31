@@ -18,9 +18,8 @@ function note(line = '') {
 /**
  * What to serve and what to open first, from the path given.
  *
- * A file means its folder, opened on that file. A folder means itself,
- * opened on its README or index if it has one -- the page a person would
- * start from on GitHub.
+ * A file gets an explicit address so it wins over the browser's last file.
+ * A folder offers its README or index as the default.
  */
 async function resolveTarget(given) {
   const target = path.resolve(given ?? '.');
@@ -32,7 +31,8 @@ async function resolveTarget(given) {
   }
 
   if (stat.isFile()) {
-    return { root: path.dirname(target), initial: path.basename(target) };
+    const initial = path.basename(target);
+    return { root: path.dirname(target), initial, hash: '#/' + encodeURIComponent(initial) };
   }
 
   const names = await fs.readdir(target);
@@ -64,7 +64,7 @@ async function main(argv) {
     return;
   }
 
-  const { root, initial } = await resolveTarget(options.path);
+  const { root, initial, hash = '' } = await resolveTarget(options.path);
 
   let server;
   const stop = () => {
@@ -83,7 +83,7 @@ async function main(argv) {
     }
   });
 
-  const url = `http://${DEFAULT_HOST}:${server.address().port}/`;
+  const url = `http://${DEFAULT_HOST}:${server.address().port}/${hash}`;
   note(`\n  margins  ${url}`);
   note(`  folder   ${displayPath(server.realRoot)}`);
   note('\n  Close the tab when you are done, or press Ctrl+C.\n');
