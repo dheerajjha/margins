@@ -15,7 +15,7 @@ const vm = require('node:vm');
 const APP_JS = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf-8');
 const context = vm.createContext({ MarginsLinks: require('../lib/links') });
 
-for (const name of ['encodePath', 'hrefFor', 'rawUrl', 'parseRoute', 'fuzzyScore', 'rankFiles', 'shortcutFor', 'uniqueSlug', 'clampPanelWidth', 'splitFrontMatter', 'highlightMatch', 'parseCalloutMarker', 'removeCalloutMarker']) {
+for (const name of ['encodePath', 'hrefFor', 'rawUrl', 'parseRoute', 'initialFile', 'fuzzyScore', 'rankFiles', 'shortcutFor', 'uniqueSlug', 'clampPanelWidth', 'splitFrontMatter', 'highlightMatch', 'parseCalloutMarker', 'removeCalloutMarker']) {
   const match = APP_JS.match(new RegExp(`function ${name}\\([^)]*\\) \\{[\\s\\S]*?\\n\\}`));
   if (!match) throw new Error(`Could not find ${name} in app.js`);
   vm.runInContext(match[0], context);
@@ -33,6 +33,24 @@ test('an address names a file and a heading, with spaces and all', () => {
   assert.deepEqual(plain(parseRoute('#/docs')), { path: 'docs', fragment: null });
   assert.deepEqual(plain(parseRoute('#/')), { path: '', fragment: null }, 'the root');
   assert.deepEqual(plain(parseRoute('')), { path: null, fragment: null }, 'no address at all');
+});
+
+test('a folder reopens its last file only while that file is still listed', () => {
+  const initialFile = fn('initialFile');
+  const route = fn('parseRoute')('');
+  const paths = ['README.md', 'my notes/章节 #1.md'];
+  assert.equal(initialFile(route, paths[1], paths, 'README.md'), paths[1]);
+  assert.equal(initialFile(route, paths[1], paths, null), paths[1]);
+  assert.equal(initialFile(route, null, paths, 'README.md'), 'README.md');
+  assert.equal(initialFile(route, 'deleted.md', paths, 'README.md'), 'README.md');
+  assert.equal(initialFile(route, 'deleted.md', paths, null), null);
+});
+
+test('explicit addresses never redirect to the remembered file or the README', () => {
+  const initialFile = fn('initialFile');
+  for (const hash of ['#/other.md#heading', '#/missing.md', '#/notes', '#/']) {
+    assert.equal(initialFile(fn('parseRoute')(hash), 'last.md', ['last.md'], 'README.md'), null);
+  }
 });
 
 test('a path segment with a # or ? in its name survives the round trip', () => {

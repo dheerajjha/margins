@@ -64,6 +64,12 @@ function parseRoute(hash) {
   return { path: path, fragment: fragment };
 }
 
+/** Where to redirect on startup. Even "#/" is an explicit address. */
+function initialFile(route, remembered, paths, initial) {
+  if (route.path !== null) return null;
+  return remembered && paths.includes(remembered) ? remembered : initial;
+}
+
 /**
  * How well a file name matches what was typed into "open a file", or null
  * if it does not match at all.
@@ -783,11 +789,13 @@ function showFolder(path) {
 }
 
 /** Open whatever an address names: a file, a folder, or nothing. */
-function openRoute(route) {
+function openRoute(route, restoring) {
   var path = route.path || '';
   if (path === '') return showFolder('');
+  var hash = location.hash;
 
   return api('api/file?path=' + encodeURIComponent(path)).then(function (file) {
+    if (location.hash !== hash) return;
     if (file.kind === 'folder') return showFolder(path);
     stopEditing(true);
     state.current = file;
@@ -796,11 +804,22 @@ function openRoute(route) {
     updateDocBar();
     renderCurrent(route.fragment);
     revealInTree(path);
+    if (isEditable(file) || file.kind === 'image') {
+      try { localStorage.setItem('margins:last:' + state.info.root, file.path); } catch (error) { /* storage blocked */ }
+    }
     // On a phone the tree covers the page; having picked a file, it goes.
     if (window.matchMedia('(max-width: 760px)').matches && !document.body.classList.contains('sidebar-hidden')) {
       toggleSidebar();
     }
   }).catch(function (error) {
+    if (location.hash !== hash) return;
+    // The file could have disappeared since we listed the folder.
+    if (restoring && error.status === 404) {
+      var fallback = state.info.initial === path ? '' : state.info.initial || '';
+      if (!fallback) state.treeCache.delete(''); // Do not try the missing README again.
+      location.replace(hrefFor(fallback));
+      return;
+    }
     state.current = null;
     updateDocBar();
     setVisible('docBar', true);
@@ -1415,12 +1434,15 @@ function start() {
     return refreshFiles();
   }).then(renderTree).then(function () {
     var route = parseRoute(location.hash);
-    if (route.path === null && state.info.initial) {
-      location.replace(hrefFor(state.info.initial));
-      return;
+    var remembered = null;
+    try { remembered = localStorage.getItem('margins:last:' + state.info.root); } catch (error) { /* storage blocked */ }
+    var first = initialFile(route, remembered, state.paths, state.info.initial);
+    if (first) {
+      history.replaceState(null, '', hrefFor(first));
+      route.path = first;
     }
     state.lastHash = location.hash;
-    return openRoute(route);
+    return openRoute(route, first && first === remembered);
   }).then(function () {
     state.poll = setInterval(checkForChanges, 2000);
   }).catch(function (error) {
